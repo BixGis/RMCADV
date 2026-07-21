@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>💖 Rompecabezas un poco dificil mi ing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg: #fce4ec;
+            --surface: #fff5f7;
+            --text: #4a2c3a;
+            --border: #f8bbd0;
+            --shadow: rgba(233, 30, 99, 0.15);
+            --tray-bg: #f8e8ed;
+            --accent: #e91e63;
+            --accent-hover: #c2185b;
+            --accent-light: #f8bbd0;
+            --victory-bg: rgba(233, 30, 99, 0.3);
+            --radius: 16px;
+            --puzzle-size: min(55vw, 420px);
+            --tray-width: 230px;
+            --tray-height: 420px;
+            --snap-distance: 28px;
+        }
+
+        body.dark {
+            --bg: #2a1a2e;
+            --surface: #3d2a3d;
+            --text: #f3e0e8;
+            --border: #6a3a5e;
+            --shadow: rgba(0, 0, 0, 0.4);
+            --tray-bg: #332233;
+            --accent: #f06292;
+            --accent-hover: #ec407a;
+            --accent-light: #6a3a5e;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s, color 0.3s;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+        }
+
+        #app {
+            max-width: 1150px;
+            width: 100%;
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: 0 8px 40px var(--shadow);
+            padding: 16px 20px 24px;
+            transition: background 0.3s, box-shadow 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #app::before {
+            content: '❤️ 💕 💖 💗 💝';
+            position: absolute;
+            top: -8px;
+            right: 16px;
+            font-size: 1.8rem;
+            opacity: 0.08;
+            pointer-events: none;
+            transform: rotate(10deg);
+            letter-spacing: 8px;
+            white-space: nowrap;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            gap: 8px;
+            position: relative;
+            z-index: 2;
+        }
+
+        header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #e91e63, #f06292, #ec407a);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        header h1::after {
+            content: '💕';
+            font-size: 1.2rem;
+            -webkit-text-fill-color: initial;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .level-selector {
+            display: flex;
+            gap: 4px;
+            background: var(--bg);
+            padding: 3px;
+            border-radius: 30px;
+            transition: background 0.3s;
+        }
+
+        .level-selector button {
+            border: none;
+            background: transparent;
+            padding: 5px 12px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            cursor: pointer;
+            color: var(--text);
+            transition: background 0.2s, color 0.2s, transform 0.1s;
+            font-family: inherit;
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .level-selector button.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 2px 10px rgba(233, 30, 99, 0.25);
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .level-selector button.unlocked {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .level-selector button.unlocked:hover:not(.active) {
+            background: rgba(233, 30, 99, 0.08);
+        }
+        .level-selector button:active {
+            transform: scale(0.95);
+        }
+
+        #darkModeToggle {
+            background: var(--bg);
+            border: none;
+            font-size: 1.2rem;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+        }
+        #darkModeToggle:hover {
+            background: var(--border);
+        }
+        #darkModeToggle:active {
+            transform: scale(0.9);
+        }
+
+        .main-layout {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .left-col {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            flex: 1 1 auto;
+            min-width: 280px;
+            align-items: center;
+        }
+
+        .board-container {
+            position: relative;
+            width: var(--puzzle-size);
+            height: var(--puzzle-size);
+            background: var(--puzzle-bg);
+            border-radius: var(--radius);
+            box-shadow: inset 0 0 0 3px var(--border), 0 4px 20px rgba(233, 30, 99, 0.08);
+            transition: background 0.3s, box-shadow 0.3s;
+            touch-action: none;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        #board {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        #board-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.12;
+            pointer-events: none;
+            z-index: 0;
+            border-radius: var(--radius);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px 16px;
+            background: var(--bg);
+            padding: 8px 16px;
+            border-radius: var(--radius);
+            transition: background 0.3s;
+            font-size: 0.85rem;
+            width: 100%;
+            max-width: var(--puzzle-size);
+        }
+        .stats p {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            border-bottom: 1px dashed var(--border);
+        }
+        .stats p:last-child {
+            border-bottom: none;
+        }
+        .stats span {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            max-width: var(--puzzle-size);
+        }
+        .actions button {
+            flex: 1;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-family: inherit;
+        }
+        .actions button:hover {
+            background: var(--border);
+        }
+        .actions button:active {
+            transform: scale(0.95);
+        }
+        .actions button#playBtn {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 3px 12px rgba(233, 30, 99, 0.2);
+            flex: 2;
+        }
+        .actions button#playBtn:hover {
+            background: var(--accent-hover);
+        }
+        .actions button#resetBtn {
+            background: #e91e63;
+            color: #fff;
+            box-shadow: 0 3px 12px rgba(233, 30, 99, 0.2);
+        }
+        .actions button#resetBtn:hover {
+            background: #c2185b;
+        }
+
+        .right-col {
+            flex: 0 0 var(--tray-width);
+            min-width: 160px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Miniatura de referencia */
+        .reference-thumb {
+            width: 100%;
+            aspect-ratio: 1/1;
+            border-radius: var(--radius);
+            overflow: hidden;
+            border: 2px solid var(--border);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            background-size: cover;
+            background-position: center;
+            max-height: 150px;
+            transition: border 0.3s;
+        }
+
+        .tray-container {
+            background: var(--tray-bg);
+            border-radius: var(--radius);
+            box-shadow: inset 0 0 0 2px var(--border), 0 2px 12px rgba(0,0,0,0.04);
+            padding: 12px 10px;
+            transition: background 0.3s, box-shadow 0.3s;
+            height: var(--tray-height);
+            overflow-y: auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .tray-container .tray-label {
+            width: 100%;
+            text-align: center;
+            font-size: 0.7rem;
+            opacity: 0.5;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+            flex: 0 0 100%;
+        }
+
+        .piece.tray-piece {
+            display: inline-block;
+            flex: 0 0 auto;
+            border-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.3);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+            cursor: grab;
+            transition: transform 0.15s;
+            background-size: var(--puzzle-size) var(--puzzle-size);
+            background-repeat: no-repeat;
+            position: relative;
+        }
+        .piece.tray-piece:hover {
+            transform: scale(1.05);
+            z-index: 2;
+        }
+        .piece.tray-piece.dragging {
+            opacity: 0.4;
+            transform: scale(0.9);
+        }
+
+        .piece.board-piece {
+            position: absolute;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 3px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+            background-size: var(--puzzle-size) var(--puzzle-size);
+            background-repeat: no-repeat;
+            cursor: grab;
+            z-index: 1;
+            transition: none;
+            will-change: transform;
+        }
+        .piece.board-piece.fixed {
+            cursor: default;
+            pointer-events: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-color: rgba(255,255,255,0.1);
+            z-index: 0;
+            transition: left 0.15s ease, top 0.15s ease;
+        }
+        .piece.board-piece.dragging {
+            opacity: 0.5;
+        }
+
+        .drag-clone {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            border-radius: 6px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--accent);
+            border: 2px solid white;
+            transition: none;
+            background-size: var(--puzzle-size) var(--puzzle-size);
+            background-repeat: no-repeat;
+            transform: scale(1.05) rotate(1deg);
+            opacity: 0.95;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--victory-bg);
+            z-index: 999;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(6px);
+            animation: fadeIn 0.4s;
+        }
+        .modal.open {
+            display: flex;
+        }
+        .modal-content {
+            background: var(--surface);
+            padding: 30px 36px;
+            border-radius: var(--radius);
+            max-width: 420px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(233, 30, 99, 0.3);
+            position: relative;
+            z-index: 10;
+            animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 2px solid var(--accent-light);
+        }
+        .modal-content h2 {
+            font-size: 2rem;
+            margin-bottom: 6px;
+            background: linear-gradient(135deg, #e91e63, #f06292);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .modal-content .subtitle {
+            font-size: 0.95rem;
+            opacity: 0.8;
+            margin-bottom: 14px;
+        }
+        .modal-content .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin: 10px 0;
+            text-align: left;
+        }
+        .modal-content .stats-grid p {
+            padding: 4px 0;
+            border-bottom: 1px dashed var(--border);
+            display: flex;
+            justify-content: space-between;
+        }
+        .modal-content .stats-grid span {
+            font-weight: 700;
+            color: var(--accent);
+        }
+        .modal-content .buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .modal-content .buttons button {
+            padding: 8px 22px;
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            font-family: inherit;
+        }
+        .modal-content .buttons button:active {
+            transform: scale(0.95);
+        }
+        #victoryContinue {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 3px 12px rgba(233, 30, 99, 0.2);
+        }
+        #victoryContinue:hover {
+            background: var(--accent-hover);
+        }
+        #victoryReset {
+            background: var(--bg);
+            color: var(--text);
+        }
+        #victoryReset:hover {
+            background: var(--border);
+        }
+
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.7) rotate(-5deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        @media (max-width: 850px) {
+            :root {
+                --puzzle-size: min(70vw, 380px);
+                --tray-width: 160px;
+                --tray-height: 300px;
+            }
+            .main-layout {
+                flex-direction: column;
+                align-items: center;
+            }
+            .right-col {
+                flex: 0 0 auto;
+                width: 100%;
+                max-width: var(--puzzle-size);
+            }
+            .reference-thumb {
+                max-height: 100px;
+            }
+            .tray-container {
+                height: 140px;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                overflow-y: auto;
+            }
+            .piece.tray-piece {
+                width: calc((100% - 20px) / 4);
+                height: auto;
+                aspect-ratio: 1 / 1;
+            }
+            .left-col {
+                width: 100%;
+                align-items: center;
+            }
+        }
+        @media (max-width: 500px) {
+            :root {
+                --puzzle-size: min(85vw, 320px);
+                --tray-width: 100%;
+                --tray-height: 120px;
+                --snap-distance: 20px;
+            }
+            header h1 { font-size: 1.2rem; }
+            .level-selector button { font-size: 0.65rem; padding: 4px 8px; }
+            #darkModeToggle { width: 32px; height: 32px; font-size: 1rem; }
+            .stats { font-size: 0.75rem; grid-template-columns: 1fr 1fr; }
+            .actions button { font-size: 0.75rem; padding: 6px 10px; }
+            .piece.tray-piece {
+                width: calc((100% - 12px) / 4);
+            }
+            .reference-thumb {
+                max-height: 70px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <header>
+        <h1>Nuestro Puzzle</h1>
+        <div class="controls">
+            <div class="level-selector" id="levelSelector">
+                <button data-level="0" class="active">💕 Fácil</button>
+                <button data-level="1" class="locked">💖 Medio</button>
+                <button data-level="2" class="locked">💝 Difícil</button>
+            </div>
+            <button id="darkModeToggle" title="Modo oscuro">🌙</button>
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <div class="left-col">
+            <div class="board-container" id="boardContainer">
+                <div id="board">
+                    <div id="board-background"></div>
+                </div>
+            </div>
+
+            <div class="stats">
+                <p>Movimientos <span id="moves">0</span></p>
+                <p>Tiempo <span id="timer">00:00</span></p>
+                <p>Puntaje <span id="score">0</span></p>
+                <p>Nivel <span id="levelDisplay">Fácil</span></p>
+            </div>
+
+            <div class="actions">
+                <button id="playBtn">▶️ Jugar</button>
+                <button id="resetBtn">🔄 Reiniciar</button>
+            </div>
+        </div>
+
+        <div class="right-col">
+            <!-- Miniatura de referencia de la imagen completa -->
+            <div class="reference-thumb" id="referenceThumb"></div>
+
+            <div class="tray-container" id="tray">
+                <div class="tray-label">🧩 Piezas</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="victoryModal" class="modal">
+    <div class="modal-content">
+        <h2>🎉 ¡Lo lograste, amor!</h2>
+        <p class="subtitle">Completaste el puzzle amor precioso ❤️, te ganaste un premio sorpresa!</p>
+        <div class="stats-grid">
+            <p>Movimientos <span id="victoryMoves"></span></p>
+            <p>Tiempo <span id="victoryTime"></span></p>
+            <p>Puntaje <span id="victoryScore"></span></p>
+            <p>Nivel <span id="victoryLevel"></span></p>
+        </div>
+        <div class="buttons">
+            <button id="victoryContinue">➡️ Siguiente nivel</button>
+            <button id="victoryReset">🔄 Repetir nivel</button>
+        </div>
+    </div>
+    <canvas id="confettiCanvas"></canvas>
+</div>
+
+<script>
+    (function() {
+        'use strict';
+
+        // ============================================================
+        //  📸 AQUÍ PON TUS FOTOS (una por nivel)
+        // ============================================================
+        const IMAGES = [
+            'foto_nivel1.jpg',
+            'foto_nivel2.jpg',
+            'foto_nivel3.jpg'
+        ];
+        // ============================================================
+
+        const LEVELS = [
+            { name: 'Fácil', size: 4, emoji: '💕' },
+            { name: 'Medio', size: 5, emoji: '💖' },
+            { name: 'Difícil', size: 6, emoji: '💝' }
+        ];
+
+        const STORAGE_KEY = 'puzzle_game_tray_v4';
+        const DARK_KEY = 'puzzle_dark_mode_tray_v4';
+
+        // DOM
+        const boardEl = document.getElementById('board');
+        const boardBg = document.getElementById('board-background');
+        const trayEl = document.getElementById('tray');
+        const referenceThumb = document.getElementById('referenceThumb');
+        const movesSpan = document.getElementById('moves');
+        const timerSpan = document.getElementById('timer');
+        const scoreSpan = document.getElementById('score');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const resetBtn = document.getElementById('resetBtn');
+        const playBtn = document.getElementById('playBtn');
+        const darkToggle = document.getElementById('darkModeToggle');
+        const levelBtns = document.querySelectorAll('#levelSelector button');
+        const victoryModal = document.getElementById('victoryModal');
+        const victoryMoves = document.getElementById('victoryMoves');
+        const victoryTime = document.getElementById('victoryTime');
+        const victoryScore = document.getElementById('victoryScore');
+        const victoryLevel = document.getElementById('victoryLevel');
+        const victoryContinue = document.getElementById('victoryContinue');
+        const victoryResetBtn = document.getElementById('victoryReset');
+        const confettiCanvas = document.getElementById('confettiCanvas');
+
+        // Estado
+        let state = {
+            level: 0,
+            pieces: [],
+            moves: 0,
+            time: 0,
+            timerInterval: null,
+            isComplete: false,
+            isStarted: false,
+            size: 4,
+            unlockedLevels: 1,
+            totalPieces: 0,
+            imageURL: IMAGES[0],
+        };
+
+        let darkMode = localStorage.getItem(DARK_KEY) === 'true';
+        let timerRunning = false;
+        let snapDistance = 28;
+
+        // Audio
+        let audioCtx = null;
+        function playBeep(freq = 600, duration = 60, volume = 0.12) {
+            try {
+                if (!audioCtx) audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration / 1000);
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + duration / 1000);
+            } catch (_) {}
+        }
+        function playSnapSound() {
+            playBeep(900, 40, 0.1);
+            setTimeout(() => playBeep(1100, 40, 0.1), 50);
+        }
+        function playVictoryMelody() {
+            const notes = [523, 587, 659, 784, 880, 784, 880];
+            notes.forEach((freq, i) => setTimeout(() => playBeep(freq, 150, 0.13), i * 130));
+        }
+
+        // Confeti
+        let confettiPieces = [];
+        let confettiAnimId = null;
+        function startConfetti() {
+            const canvas = confettiCanvas;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const colors = ['#e91e63', '#f06292', '#f48fb1', '#f8bbd0', '#ce93d8', '#ff80ab', '#ff4081', '#d81b60'];
+            confettiPieces = [];
+            for (let i = 0; i < 180; i++) {
+                confettiPieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 14 + 6,
+                    h: Math.random() * 14 + 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 3,
+                    vy: Math.random() * 5 + 3,
+                    rot: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 10,
+                    isHeart: Math.random() > 0.4,
+                    symbol: ['❤️', '💕', '💖', '💗', '💝', '🌸'][Math.floor(Math.random() * 6)]
+                });
+            }
+            let frame = 0;
+            function draw() {
+                if (!victoryModal.classList.contains('open')) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    confettiAnimId = null;
+                    return;
+                }
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = false;
+                for (const p of confettiPieces) {
+                    p.x += p.vx + Math.sin(frame * 0.015 + p.y * 0.01) * 0.5;
+                    p.y += p.vy;
+                    p.vy += 0.04;
+                    p.rot += p.rotSpeed;
+                    if (p.y < canvas.height + 30) alive = true;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot * Math.PI / 180);
+                    ctx.globalAlpha = Math.min(1, (canvas.height - p.y + 50) / 120);
+                    ctx.font = `${p.w}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    if (p.isHeart) {
+                        ctx.fillStyle = p.color;
+                        ctx.fillText(p.symbol, 0, 0);
+                    } else {
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+                    }
+                    ctx.restore();
+                }
+                frame++;
+                if (alive) confettiAnimId = requestAnimationFrame(draw);
+                else { ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    confettiAnimId = null; }
+            }
+            draw();
+        }
+        function stopConfetti() {
+            if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+            const ctx = confettiCanvas.getContext('2d');
+            ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+
+        // ===== FUNCIONES DEL PUZZLE =====
+        function getLevelSize() { return LEVELS[state.level].size; }
+        function getImageForLevel() { return IMAGES[state.level] || IMAGES[0]; }
+
+        function initPuzzle() {
+            const size = getLevelSize();
+            state.size = size;
+            const total = size * size;
+            state.totalPieces = total;
+            state.imageURL = getImageForLevel();
+            boardBg.style.backgroundImage = `url(${state.imageURL})`;
+            referenceThumb.style.backgroundImage = `url(${state.imageURL})`;
+
+            const pieces = [];
+            for (let i = 0; i < total; i++) {
+                const row = Math.floor(i / size);
+                const col = i % size;
+                pieces.push({
+                    id: i,
+                    row: row,
+                    col: col,
+                    x: 0, y: 0,
+                    fixed: false,
+                    inTray: true,
+                });
+            }
+            state.pieces = pieces;
+            state.moves = 0;
+            state.time = 0;
+            state.isComplete = false;
+            state.isStarted = false;
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+            timerRunning = false;
+            updateStats();
+            renderAll();
+        }
+
+        function shuffleTray() {
+            const shuffled = [...state.pieces];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            state.pieces = shuffled;
+            state.pieces.forEach(p => {
+                p.inTray = true;
+                p.fixed = false;
+            });
+            renderAll();
+        }
+
+        function renderAll() {
+            renderBoard();
+            renderTray();
+        }
+
+        function renderBoard() {
+            const existing = boardEl.querySelectorAll('.piece.board-piece');
+            existing.forEach(el => el.remove());
+
+            const size = state.size;
+            const containerSize = boardEl.clientWidth || parseInt(getComputedStyle(boardEl).width);
+            const pieceSize = containerSize / size;
+
+            for (const p of state.pieces) {
+                if (p.inTray) continue;
+                const div = document.createElement('div');
+                div.className = 'piece board-piece';
+                if (p.fixed) div.classList.add('fixed');
+                div.dataset.id = p.id;
+                const left = p.x !== undefined ? p.x : (p.col * pieceSize);
+                const top = p.y !== undefined ? p.y : (p.row * pieceSize);
+                div.style.width = pieceSize + 'px';
+                div.style.height = pieceSize + 'px';
+                div.style.left = left + 'px';
+                div.style.top = top + 'px';
+                div.style.backgroundImage = `url(${state.imageURL})`;
+                div.style.backgroundSize = containerSize + 'px ' + containerSize + 'px';
+                div.style.backgroundPosition = `-${p.col * pieceSize}px -${p.row * pieceSize}px`;
+
+                if (!p.fixed && state.isStarted) {
+                    div.style.cursor = 'grab';
+                    div.style.pointerEvents = 'auto';
+                    div.addEventListener('mousedown', onDragStart);
+                    div.addEventListener('touchstart', onDragStart, { passive: false });
+                } else {
+                    div.style.cursor = 'default';
+                    div.style.pointerEvents = 'none';
+                }
+                boardEl.appendChild(div);
+            }
+        }
+
+        function renderTray() {
+            const label = trayEl.querySelector('.tray-label') || document.createElement('div');
+            label.className = 'tray-label';
+            label.textContent = '🧩 Piezas';
+            trayEl.innerHTML = '';
+            trayEl.appendChild(label);
+
+            const trayPieces = state.pieces.filter(p => p.inTray);
+            const size = state.size;
+            const containerSize = boardEl.clientWidth || parseInt(getComputedStyle(boardEl).width);
+            const pieceSize = containerSize / size;
+
+            // Tamaño de piezas en bandeja: más grandes para verlas bien
+            const trayWidth = trayEl.clientWidth - 20;
+            const cols = Math.max(2, Math.floor(trayWidth / (pieceSize * 0.85)));
+            const trayPieceSize = Math.min(pieceSize * 0.85, (trayWidth / cols) - 6);
+
+            for (const p of trayPieces) {
+                const div = document.createElement('div');
+                div.className = 'piece tray-piece';
+                div.dataset.id = p.id;
+                const ps = trayPieceSize;
+                div.style.width = ps + 'px';
+                div.style.height = ps + 'px';
+                div.style.backgroundImage = `url(${state.imageURL})`;
+                div.style.backgroundSize = containerSize + 'px ' + containerSize + 'px';
+                div.style.backgroundPosition = `-${p.col * pieceSize}px -${p.row * pieceSize}px`;
+                div.style.flex = `0 0 ${ps}px`;
+
+                if (state.isStarted && !p.fixed) {
+                    div.style.cursor = 'grab';
+                    div.addEventListener('mousedown', onDragStart);
+                    div.addEventListener('touchstart', onDragStart, { passive: false });
+                } else {
+                    div.style.cursor = 'default';
+                    div.style.pointerEvents = 'none';
+                }
+                trayEl.appendChild(div);
+            }
+        }
+
+        // ===== ARRASTRE CON CLON =====
+        let dragData = null;
+        let dragClone = null;
+
+        function onDragStart(e) {
+            if (!state.isStarted || state.isComplete) return;
+            const piece = e.currentTarget;
+            if (piece.classList.contains('fixed')) return;
+            e.preventDefault();
+
+            const rect = piece.getBoundingClientRect();
+            const id = parseInt(piece.dataset.id);
+            const p = state.pieces.find(p => p.id === id);
+            if (!p) return;
+
+            const clone = piece.cloneNode(true);
+            clone.className = 'drag-clone';
+            const boardRect = boardEl.getBoundingClientRect();
+            const pieceWidth = parseFloat(piece.style.width) || 60;
+            const pieceHeight = parseFloat(piece.style.height) || 60;
+            const scale = 1.05;
+            clone.style.width = (pieceWidth * scale) + 'px';
+            clone.style.height = (pieceHeight * scale) + 'px';
+            let clientX, clientY;
+            if (e.type === 'mousedown') {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            } else {
+                const touch = e.touches[0];
+                clientX = touch.clientX;
+                clientY = touch.clientY;
+            }
+            clone.style.left = (clientX - (pieceWidth * scale / 2)) + 'px';
+            clone.style.top = (clientY - (pieceHeight * scale / 2)) + 'px';
+            clone.style.backgroundSize = boardEl.clientWidth + 'px ' + boardEl.clientHeight + 'px';
+            const containerSize = boardEl.clientWidth;
+            const pieceSize = containerSize / state.size;
+            const col = p.col;
+            const row = p.row;
+            clone.style.backgroundPosition = `-${col * pieceSize}px -${row * pieceSize}px`;
+            document.body.appendChild(clone);
+            dragClone = clone;
+
+            piece.style.opacity = '0.3';
+            piece.style.pointerEvents = 'none';
+
+            const offsetX = clientX - rect.left;
+            const offsetY = clientY - rect.top;
+
+            dragData = {
+                id: id,
+                p: p,
+                piece: piece,
+                offsetX: offsetX,
+                offsetY: offsetY,
+                startX: p.inTray ? null : p.x,
+                startY: p.inTray ? null : p.y,
+                inTray: p.inTray,
+            };
+
+            if (e.type === 'mousedown') {
+                document.addEventListener('mousemove', onDragMove);
+                document.addEventListener('mouseup', onDragEnd);
+            } else {
+                document.addEventListener('touchmove', onDragMove, { passive: false });
+                document.addEventListener('touchend', onDragEnd, { passive: false });
+            }
+        }
+
+        function onDragMove(e) {
+            if (!dragData || !dragClone) return;
+            e.preventDefault();
+
+            let clientX, clientY;
+            if (e.type === 'mousemove') {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            } else {
+                const touch = e.touches[0];
+                clientX = touch.clientX;
+                clientY = touch.clientY;
+            }
+
+            const clone = dragClone;
+            const w = parseFloat(clone.style.width);
+            const h = parseFloat(clone.style.height);
+            clone.style.left = (clientX - w/2) + 'px';
+            clone.style.top = (clientY - h/2) + 'px';
+        }
+
+        function onDragEnd(e) {
+            if (!dragData) return;
+
+            let clientX, clientY;
+            if (e.type === 'mouseup') {
+                clientX = e.clientX;
+                clientY = e.clientY;
+                document.removeEventListener('mousemove', onDragMove);
+                document.removeEventListener('mouseup', onDragEnd);
+            } else {
+                const touch = e.changedTouches[0];
+                clientX = touch.clientX;
+                clientY = touch.clientY;
+                document.removeEventListener('touchmove', onDragMove);
+                document.removeEventListener('touchend', onDragEnd);
+            }
+
+            if (dragClone) {
+                dragClone.remove();
+                dragClone = null;
+            }
+
+            const id = dragData.id;
+            const p = state.pieces.find(p => p.id === id);
+            if (!p) { dragData = null; return; }
+
+            if (dragData.piece) {
+                dragData.piece.style.opacity = '1';
+                dragData.piece.style.pointerEvents = '';
+            }
+
+            const boardRect = boardEl.getBoundingClientRect();
+            const inBoard = (clientX >= boardRect.left && clientX <= boardRect.right &&
+                             clientY >= boardRect.top && clientY <= boardRect.bottom);
+
+            if (!inBoard) {
+                p.inTray = true;
+                p.fixed = false;
+                renderAll();
+                dragData = null;
+                return;
+            }
+
+            const boardX = clientX - boardRect.left - dragData.offsetX;
+            const boardY = clientY - boardRect.top - dragData.offsetY;
+
+            if (p.inTray) {
+                p.inTray = false;
+                p.x = boardX;
+                p.y = boardY;
+                p.fixed = false;
+                state.moves++;
+                if (!timerRunning) startTimer();
+                updateStats();
+                saveState();
+                renderAll();
+                checkSnap(p);
+            } else {
+                p.x = boardX;
+                p.y = boardY;
+                p.fixed = false;
+                renderAll();
+                checkSnap(p);
+                if (!p.fixed) {
+                    state.moves++;
+                    if (!timerRunning) startTimer();
+                    updateStats();
+                    saveState();
+                }
+            }
+
+            checkAllFixed();
+            if (state.isComplete) {
+                if (state.timerInterval) {
+                    clearInterval(state.timerInterval);
+                    state.timerInterval = null;
+                }
+                timerRunning = false;
+                if (state.level + 1 < LEVELS.length) {
+                    state.unlockedLevels = Math.max(state.unlockedLevels, state.level + 2);
+                    updateLevelButtons();
+                }
+                showVictory();
+            }
+
+            dragData = null;
+        }
+
+        function checkSnap(p) {
+            if (p.fixed) return;
+            const size = state.size;
+            const containerSize = boardEl.clientWidth || parseInt(getComputedStyle(boardEl).width);
+            const pieceSize = containerSize / size;
+            const correctX = p.col * pieceSize;
+            const correctY = p.row * pieceSize;
+            const dx = Math.abs(p.x - correctX);
+            const dy = Math.abs(p.y - correctY);
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            if (dist < snapDistance) {
+                p.fixed = true;
+                p.x = correctX;
+                p.y = correctY;
+                state.moves++;
+                if (!timerRunning) startTimer();
+                playSnapSound();
+                updateStats();
+                saveState();
+                renderAll();
+            }
+        }
+
+        function checkAllFixed() {
+            if (state.isComplete) return;
+            if (state.pieces.every(p => p.fixed === true)) {
+                state.isComplete = true;
+            }
+        }
+
+        function startTimer() {
+            if (timerRunning) return;
+            timerRunning = true;
+            state.timerInterval = setInterval(() => {
+                state.time++;
+                updateStats();
+                saveState();
+            }, 1000);
+        }
+
+        function updateStats() {
+            movesSpan.textContent = state.moves;
+            const mins = String(Math.floor(state.time / 60)).padStart(2, '0');
+            const secs = String(state.time % 60).padStart(2, '0');
+            timerSpan.textContent = `${mins}:${secs}`;
+            const score = state.moves * 10 + state.time;
+            scoreSpan.textContent = score;
+            levelDisplay.textContent = LEVELS[state.level].name + ' ' + LEVELS[state.level].emoji;
+        }
+
+        function showVictory() {
+            victoryMoves.textContent = state.moves;
+            const mins = String(Math.floor(state.time / 60)).padStart(2, '0');
+            const secs = String(state.time % 60).padStart(2, '0');
+            victoryTime.textContent = `${mins}:${secs}`;
+            victoryScore.textContent = state.moves * 10 + state.time;
+            victoryLevel.textContent = LEVELS[state.level].name + ' ' + LEVELS[state.level].emoji;
+            victoryModal.classList.add('open');
+            startConfetti();
+            playVictoryMelody();
+        }
+
+        // ===== GUARDAR / CARGAR =====
+        function saveState() {
+            try {
+                const data = {
+                    level: state.level,
+                    pieces: state.pieces,
+                    moves: state.moves,
+                    time: state.time,
+                    size: state.size,
+                    unlockedLevels: state.unlockedLevels,
+                    isStarted: state.isStarted,
+                    isComplete: state.isComplete,
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (_) {}
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const data = JSON.parse(raw);
+                if (!data.pieces || !data.pieces.length) return false;
+                state.level = data.level || 0;
+                state.pieces = data.pieces;
+                state.moves = data.moves || 0;
+                state.time = data.time || 0;
+                state.size = data.size || 4;
+                state.unlockedLevels = data.unlockedLevels || 1;
+                state.isStarted = data.isStarted || false;
+                state.isComplete = data.isComplete || false;
+                if (state.level >= LEVELS.length) state.level = 0;
+                const expectedSize = getLevelSize();
+                if (state.size !== expectedSize) return false;
+                state.totalPieces = state.pieces.length;
+                state.imageURL = getImageForLevel();
+                boardBg.style.backgroundImage = `url(${state.imageURL})`;
+                referenceThumb.style.backgroundImage = `url(${state.imageURL})`;
+                return true;
+            } catch (_) { return false; }
+        }
+
+        // ===== BOTONES =====
+        function startGame() {
+            if (state.isComplete) {
+                resetLevel();
+                setTimeout(() => startGame(), 100);
+                return;
+            }
+            if (state.isStarted) return;
+            state.pieces.forEach(p => {
+                p.inTray = true;
+                p.fixed = false;
+            });
+            shuffleTray();
+            state.isStarted = true;
+            renderAll();
+            updateStats();
+            saveState();
+        }
+
+        function changeLevel(levelIdx) {
+            if (levelIdx >= state.unlockedLevels) {
+                alert('💕 Completa el nivel anterior para desbloquear este me deves un besito por querer hacer trampa.');
+                return;
+            }
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+            timerRunning = false;
+            state.level = levelIdx;
+            state.size = getLevelSize();
+            state.imageURL = getImageForLevel();
+            boardBg.style.backgroundImage = `url(${state.imageURL})`;
+            referenceThumb.style.backgroundImage = `url(${state.imageURL})`;
+            initPuzzle();
+            state.isStarted = false;
+            updateStats();
+            levelBtns.forEach((btn, i) => btn.classList.toggle('active', i === levelIdx));
+            saveState();
+            victoryModal.classList.remove('open');
+            stopConfetti();
+        }
+
+        function resetLevel() {
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+            timerRunning = false;
+            state.size = getLevelSize();
+            state.imageURL = getImageForLevel();
+            boardBg.style.backgroundImage = `url(${state.imageURL})`;
+            referenceThumb.style.backgroundImage = `url(${state.imageURL})`;
+            initPuzzle();
+            state.isStarted = false;
+            updateStats();
+            saveState();
+            victoryModal.classList.remove('open');
+            stopConfetti();
+        }
+
+        function updateLevelButtons() {
+            levelBtns.forEach((btn, i) => {
+                btn.classList.remove('unlocked', 'locked');
+                if (i < state.unlockedLevels) btn.classList.add('unlocked');
+                else btn.classList.add('locked');
+                if (i === state.level) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+        }
+
+        // ===== MODO OSCURO =====
+        function toggleDark() {
+            darkMode = !darkMode;
+            document.body.classList.toggle('dark', darkMode);
+            localStorage.setItem(DARK_KEY, darkMode);
+            darkToggle.textContent = darkMode ? '☀️' : '🌙';
+        }
+        function initDark() {
+            if (darkMode) {
+                document.body.classList.add('dark');
+                darkToggle.textContent = '☀️';
+            } else {
+                darkToggle.textContent = '🌙';
+            }
+        }
+
+        function onResize() {
+            renderAll();
+        }
+
+        // ===== INICIALIZACIÓN =====
+        function init() {
+            initDark();
+
+            const hasSaved = loadState();
+            if (hasSaved) {
+                state.size = getLevelSize();
+                state.totalPieces = state.pieces.length;
+                renderAll();
+                updateStats();
+                updateLevelButtons();
+            } else {
+                state.level = 0;
+                state.unlockedLevels = 1;
+                state.imageURL = getImageForLevel();
+                boardBg.style.backgroundImage = `url(${state.imageURL})`;
+                referenceThumb.style.backgroundImage = `url(${state.imageURL})`;
+                initPuzzle();
+                updateStats();
+                updateLevelButtons();
+            }
+
+            // Eventos
+            levelBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const level = parseInt(btn.dataset.level);
+                    if (level === state.level) return;
+                    if (level >= state.unlockedLevels) {
+                        alert('💕 Primero completa el nivel anterior amor precioso');
+                        return;
+                    }
+                    changeLevel(level);
+                });
+            });
+
+            resetBtn.addEventListener('click', resetLevel);
+            playBtn.addEventListener('click', startGame);
+            darkToggle.addEventListener('click', toggleDark);
+
+            victoryContinue.addEventListener('click', () => {
+                const next = state.level + 1;
+                if (next < LEVELS.length && next < state.unlockedLevels) {
+                    changeLevel(next);
+                } else if (next < LEVELS.length) {
+                    alert('💖 ¡Completa el nivel actual primero mi vida!');
+                } else {
+                    alert('💖 ¡Has completado todos los niveles! Eres increíble. Te amo muito muito mi estrellita❤️');
+                    resetLevel();
+                }
+            });
+
+            victoryResetBtn.addEventListener('click', resetLevel);
+            window.addEventListener('resize', onResize);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+
+    })();
+</script>
+</body>
+</html>
